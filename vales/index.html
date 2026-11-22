@@ -4,24 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vales (VT e VA) — Gestão dos Motéis</title>
+<link rel="icon" href="/assets/icone.png">
+<link rel="apple-touch-icon" href="/assets/icone.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 /* Controle de VT e VA: faltas por quinzena, recarga da unidade, pedido da Caju por empresa e cadastro dos funcionários. */
 :root{
-  --bg:#f5f4f2; --panel:#ffffff; --ink:#1f1d22; --muted:#6c6772; --line:#e2dfe4;
-  --accent:#8a2b4b; --accent-soft:#f3e6eb;
-  --bad:#c23a2b; --bad-soft:#fbe5e1; --warn:#9a6417; --warn-soft:#fbf0dc;
-  --ok:#2f7d4f; --ok-soft:#e2f2e8; --info:#2d5f99; --info-soft:#e3ecf7;
-  --folga:#ece9ee;
-  --display:"Archivo",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
-  color-scheme:light;
-}
-@media (prefers-color-scheme:dark){:root{
-  --bg:#17151a; --panel:#211e25; --ink:#ece8ef; --muted:#a29ca8; --line:#36313b;
-  --accent:#e07a9e; --accent-soft:#3a2430;
+  --bg:#0e0d0c; --panel:#181614; --ink:#f3efe7; --muted:#a39d92; --line:#2e2a25;
+  --accent:#d4af5a; --accent-soft:#2f2715; --on-accent:#14110b;
   --bad:#ff7a6b; --bad-soft:#47231f; --warn:#e9b04f; --warn-soft:#3d3020; --ok:#6cc68f; --ok-soft:#1f3a2a; --info:#7fb0ef; --info-soft:#1f2d42;
-  --folga:#2b2730; color-scheme:dark;}}
+  --folga:#24211d; --sun:#221d12;
+  --display:"Archivo",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+.logo{height:34px;width:auto;display:block;margin-bottom:10px}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0}
@@ -37,7 +34,7 @@ label.f{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:500}
 select,input[type=text],input[type=number],input[type=date],input[type=email],input[type=password]{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-height:36px}
 button,a.btn{font:inherit;font-weight:600;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px;cursor:pointer;min-height:36px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 button:hover,a.btn:hover{border-color:var(--accent)}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 button.small{padding:3px 8px;min-height:28px;font-size:12px}
 button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -46,7 +43,7 @@ button:disabled{opacity:.55;cursor:default}
 .who a{color:var(--muted)}
 .tabs{display:flex;flex-wrap:wrap;gap:6px}
 .tab{border-radius:999px;padding:6px 16px}
-.tab[aria-selected="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
 .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
 .pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.info{background:var(--info-soft);color:var(--info)}
@@ -80,8 +77,8 @@ table.cal{font-size:12px;min-width:100%}
 .kpi{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:2px}
 .kpi .v{font-family:var(--display);font-size:22px;font-weight:800}
 .kpi .l{font-size:12px;color:var(--muted)}
-.kpi.main{background:var(--accent);border-color:var(--accent);color:#fff}
-.kpi.main .l{color:#fff;opacity:.85}
+.kpi.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.kpi.main .l{color:var(--on-accent);opacity:.8}
 .kpi.bad .v{color:var(--bad)}
 .note{font-size:12px;color:var(--muted)}
 .empty{padding:18px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:13px}
@@ -99,12 +96,13 @@ table.cal{font-size:12px;min-width:100%}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
-@media print{body{background:#fff;padding:0}.noprint{display:none!important}.panel{border:none;padding:0}}
+@media print{:root{--bg:#fff;--panel:#fff;--ink:#000;--muted:#555;--line:#ccc;--accent:#8a6a1f;--accent-soft:#f5ecd6;--on-accent:#fff;--folga:#eee;--sun:#fff;color-scheme:light}body{background:#fff;padding:0}.noprint{display:none!important}.panel{border:none;padding:0}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 <section class="panel login" id="loginBox" hidden>
+  <img class="logo" style="height:44px" src="/assets/logo-sfera.png" alt="Sfera Motel" width="640" height="216">
   <h1>Vales (VT e VA)</h1>
   <div class="sub">Entre com o mesmo e-mail e senha do gerador de escala.</div>
   <form id="loginForm" class="login" style="margin:0">
@@ -123,6 +121,7 @@ table.cal{font-size:12px;min-width:100%}
 <div class="wrap" id="app" hidden>
   <header class="head">
     <div>
+      <img class="logo" src="/assets/logo-sfera.png" alt="Sfera Motel" width="640" height="216">
       <h1>Vales (VT e VA)</h1>
       <div class="sub">Lance as faltas da quinzena. A recarga da Caju sai só pelos dias trabalhados.</div>
     </div>

@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gestão dos Motéis</title>
+<link rel="icon" href="/assets/icone.png">
+<link rel="apple-touch-icon" href="/assets/icone.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f5f4f2;--panel:#fff;--ink:#1f1d22;--muted:#6c6772;--line:#e2dfe4;--accent:#8a2b4b;--accent-soft:#f3e6eb;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#17151a;--panel:#211e25;--ink:#ece8ef;--muted:#a29ca8;--line:#36313b;--accent:#e07a9e;--accent-soft:#3a2430;color-scheme:dark}}
+:root{--bg:#0e0d0c;--panel:#181614;--ink:#f3efe7;--muted:#a39d92;--line:#2e2a25;--accent:#d4af5a;--accent-soft:#2f2715;color-scheme:dark}
+.logo{height:52px;width:auto;display:block;margin-bottom:14px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;padding:48px clamp(16px,4vw,40px)}
 main{max-width:960px;margin:0 auto;display:grid;gap:28px}
@@ -28,6 +30,7 @@ div.card .tag{background:var(--line);color:var(--muted)}
 <body>
 <main>
   <header style="display:grid;gap:6px">
+    <img class="logo" src="/assets/logo-sfera.png" alt="Sfera Motel" width="640" height="216">
     <h1>Gestão dos Motéis</h1>
     <p class="sub">Sfera, Rio, Real e Éden. Use o mesmo e-mail e senha em todos os sistemas.</p>
   </header>
