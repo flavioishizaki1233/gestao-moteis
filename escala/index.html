@@ -240,7 +240,7 @@ table.adm{font-size:13px;width:100%}
         <li><b>12x36:</b> 12h de permanência com 1h de intervalo (11h trabalhadas) e 36h de folga. Não pode emendar dois turnos nem fazer hora extra; domingos e feriados já estão compensados pelo próprio regime (art. 59-A da CLT). <span class="src">Minuta ACT, cláusula 3ª; CCT, cláusula 33ª.</span></li>
         <li><b>5x2:</b> a partir de 01/12/2026, 42h semanais (a empresa antecipou a data de 15/12 prevista na minuta): 8h24 trabalhadas + 1h de intervalo (9h24 na empresa). A partir de 15/12/2027, 40h: 8h + 1h. Duas folgas por semana em rodízio. Jornada noturna de 7h com 1h de intervalo (ex.: 00h às 07h). <span class="src">Minuta ACT, cláusula 5ª.</span></li>
         <li><b>6x1:</b> com 42h fica 7h por dia + 1h de intervalo. Pelo texto aprovado da PEC 221/2019, um regime diferente do 5x2 só vale com acordo ou convenção coletiva e precisa garantir, na média do mês, duas folgas por semana, com pelo menos uma dentro de cada semana. O 6x1 puro não atende isso, então o gerador sempre mostra um alerta. <span class="src">Resumo PEC 221/2019 (Mattos Neves Advocacia).</span></li>
-        <li><b>Domingos:</b> mulheres folgam pelo menos um domingo a cada 15 dias. Homens folgam pelo menos um domingo a cada 3 semanas (critério da Lei 10.101/2000, art. 6º, citada na minuta). Vale para 5x2 e 6x1. <span class="src">Minuta ACT, cláusula 5ª, "g"; cláusula 6ª.</span></li>
+        <li><b>Domingos:</b> todos folgam pelo menos um domingo a cada 3 semanas (critério da Lei 10.101/2000, art. 6º, citada na minuta). Vale para 5x2 e 6x1. <span class="src">Minuta ACT, cláusula 6ª.</span></li>
         <li><b>Descanso semanal:</b> no máximo 6 dias seguidos de trabalho. O horário de entrada de cada pessoa é fixo no mês, então o intervalo de 11h entre jornadas fica garantido.</li>
         <li><b>Feriados (5x2 e 6x1):</b> feriado trabalhado vira folga compensatória em até 30 dias ou pagamento em dobro (100%), e não entra no banco de horas. <span class="src">Minuta ACT, cláusula 6ª; CCT, cláusulas 11ª e 38ª.</span></li>
         <li><b>Necessidade de camareiras:</b> suítes que ficam sujas por hora (média das últimas 4 semanas no Motel+) × minutos por limpeza ÷ (60 × aproveitamento). O aproveitamento desconta deslocamento, pausas e picos dentro da hora. Os parâmetros podem ser ajustados embaixo do mapa de cobertura.</li>
@@ -402,7 +402,7 @@ function gerar(cargo, ym){
     const wk=week(ws);
     for(const e of rot){
       const nF=e.regime==="5x2"?2:1;
-      const period=e.sexo==="F"?2:3;
+      const period=3;
       const sundayForced=((wk+e._ord)%period)===0;
       const chosen=[];
       const days=[0,1,2,3,4,5,6].map(k=>ws+k);
@@ -465,13 +465,13 @@ function validar(E){
       }
       /* domingos */
       const suns=[];for(let n=R.a;n<=R.b;n++) if(dow(n)===6) suns.push(n);
-      const per=e.sexo==="F"?2:3;
+      const per=3;
       const sunsAll=[];for(let n=E.lo;n<=E.hi;n++) if(dow(n)===6) sunsAll.push(n);
       for(let i=0;i+per<=sunsAll.length;i++){
         const win=sunsAll.slice(i,i+per);
         if(!win.some(n=>suns.includes(n))) continue;
         if(win.every(n=>isW(n))){
-          out.push({lv:e.sexo==="F"?"bad":"warn",e,msg:e.sexo==="F"?`Sem folga em domingo de ${fmtD(win[0])} a ${fmtD(win[win.length-1])}. Mulher precisa folgar um domingo a cada 15 dias.`:`Sem folga em domingo por 3 semanas seguidas (${fmtD(win[0])} a ${fmtD(win[win.length-1])}).`});
+          out.push({lv:"warn",e,msg:`Sem folga em domingo por 3 semanas seguidas (${fmtD(win[0])} a ${fmtD(win[win.length-1])}).`});
           win.forEach(n=>bad.add(n)); break;
         }
       }
