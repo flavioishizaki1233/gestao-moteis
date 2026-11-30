@@ -102,7 +102,8 @@ table.cal{font-size:12px;min-width:100%}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
-@media print{:root{--bg:#fff;--panel:#fff;--ink:#000;--muted:#555;--line:#ccc;--accent:#8a6a1f;--accent-soft:#f5ecd6;--on-accent:#fff;--folga:#eee;--sun:#fff;color-scheme:light}body{background:#fff;padding:0}.noprint{display:none!important}.panel{border:none;padding:0}}
+.printonly{display:none}
+@media print{.printonly{display:block}.who,.tabs{display:none!important}.cal td.c button{min-height:26px}.cal th,.cal td{height:28px}.kpi.main{border:2px solid #000}@page{size:A4 landscape;margin:10mm}:root{--bg:#fff;--panel:#fff;--ink:#000;--muted:#555;--line:#ccc;--accent:#8a6a1f;--accent-soft:#f5ecd6;--on-accent:#fff;--folga:#eee;--sun:#fff;--bad:#b42318;--bad-soft:#fde4e1;--warn:#8a5a00;--warn-soft:#fbefd6;--ok:#1f7a45;--ok-soft:#e3f3e8;--info:#1f4f8a;--info-soft:#e3ecf7;color-scheme:light}body{background:#fff;padding:0}.noprint{display:none!important}.panel{border:none;padding:0}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -170,8 +171,9 @@ table.cal{font-size:12px;min-width:100%}
   <section class="panel" id="vRecarga" hidden>
     <div class="head" style="margin-bottom:12px">
       <h2 id="rTitulo">Recarga</h2>
-      <div class="row noprint" id="rAcoes" hidden>
-        <button type="button" class="primary" id="btnCsv">Baixar planilha da Caju (.csv)</button>
+      <div class="row noprint">
+        <button type="button" class="btnPrint">Imprimir</button>
+        <button type="button" class="primary" id="btnCsv" hidden>Baixar planilha da Caju (.csv)</button>
       </div>
     </div>
     <div class="kpis" id="rKpis" style="margin-bottom:14px"></div>
@@ -182,9 +184,10 @@ table.cal{font-size:12px;min-width:100%}
   <!-- FUNCIONÁRIOS -->
   <!-- CÁLCULO LIVRE -->
   <section class="panel" id="vLivre" hidden>
-    <div class="head" style="margin-bottom:6px"><h2>Cálculo livre</h2></div>
-    <p class="note" style="margin:0 0 12px">Para treinamento, entrada no meio da quinzena ou qualquer período fora do padrão. Escolha as datas, a escala e as pessoas. Depois, clique num dia para trocar entre trabalho e folga.</p>
-    <div class="row" style="margin-bottom:14px">
+    <div class="head" style="margin-bottom:6px"><div><h2>Cálculo livre</h2><div class="sub printonly" id="lvPrintSub"></div></div>
+      <div class="row noprint"><button type="button" class="btnPrint">Imprimir</button></div></div>
+    <p class="note noprint" style="margin:0 0 12px">Para treinamento, entrada no meio da quinzena ou qualquer período fora do padrão. Escolha as datas, a escala e as pessoas. Depois, clique num dia para trocar entre trabalho e folga.</p>
+    <div class="row noprint" style="margin-bottom:14px">
       <label class="f" for="lvDe">De<input type="date" id="lvDe"></label>
       <label class="f" for="lvAte">Até<input type="date" id="lvAte"></label>
       <label class="f" for="lvEscala">Escala<select id="lvEscala">
@@ -197,9 +200,9 @@ table.cal{font-size:12px;min-width:100%}
         <option value="nenhum">Nenhum dia (marcar à mão)</option>
       </select></label>
     </div>
-    <div class="head" style="margin-bottom:8px"><h3 style="font-family:var(--display);margin:0">Pessoas</h3>
+    <div class="head noprint" style="margin-bottom:8px"><h3 style="font-family:var(--display);margin:0">Pessoas</h3>
       <div class="row"><button type="button" class="small" id="lvTodos">Marcar todos</button><button type="button" class="small" id="lvNenhum">Limpar</button></div></div>
-    <div class="chips" id="lvPessoas" style="margin-bottom:16px"></div>
+    <div class="chips noprint" id="lvPessoas" style="margin-bottom:16px"></div>
     <div class="kpis" id="lvKpis" style="margin-bottom:14px"></div>
     <div class="scroll" id="lvGrid"></div>
     <div class="row noprint" style="margin-top:14px"><button type="button" class="primary" id="lvCsv">Baixar planilha da Caju (.csv)</button></div>
@@ -377,7 +380,7 @@ async function telaRecarga(col,val){
   const q=S.q, qp=qPrev(q), dq=qDays(q), dp=qDays(qp);
   const titulo=col==="empresa"?"Pedido Caju — "+MNOME[val]+(MOTEIS.find(m=>m.id===val).cnpj?" ("+MOTEIS.find(m=>m.id===val).cnpj+")":""):"Recarga — "+MNOME[val];
   $("rTitulo").textContent=titulo+" — "+qLabel(q);
-  $("rAcoes").hidden=col!=="empresa";
+  $("btnCsv").hidden=col!=="empresa";
   $("rTabela").innerHTML='<div class="empty">Carregando…</div>'; $("rKpis").innerHTML="";
   if(!await carregar(col,val,dp[0],dq[dq.length-1])) return;
   const lista=S.colab.filter(c=>c.ativo&&(c.usa_va||c.usa_vt));
@@ -478,6 +481,9 @@ function lvDesenhar(){
     <div class="kpi"><span class="l">Vale-alimentação</span><span class="v">${brl(tVa)}</span></div>
     <div class="kpi"><span class="l">Vale-transporte (Mobilidade)</span><span class="v">${brl(tVt)}</span></div>
     <div class="kpi main"><span class="l">Total</span><span class="v">${brl(tVa+tVt)}</span></div>`;
+  const ESC={salva:"escala salva de cada um","12x36a":"12x36 (trabalha no 1º dia)","12x36b":"12x36 (folga no 1º dia)","5x2":"5x2","6x1":"6x1",todos:"todos os dias",nenhum:"dias marcados à mão"};
+  const fd=d=>d.slice(8)+"/"+d.slice(5,7)+"/"+d.slice(0,4);
+  $("lvPrintSub").textContent=`${MNOME[S.unidade]} — ${fd(dias[0])} a ${fd(dias[dias.length-1])} — ${ESC[LV.escala]}`;
   const lim=lvDias().length>=62&&LV.ate>isoAdd(LV.de,61);
   $("lvNota").textContent=`Valores: VT ${brl(S.cfg.vt_dia)} por dia, VA ${brl(S.cfg.va_dia)} por dia (${S.cfg.va_mult_12x36}× no plantão 12x36). Faltas já lançadas no período aparecem como folga. Dias trocados à mão ficam sublinhados; ao mudar a escala ou as datas, eles voltam ao automático.`+(lim?" O período foi limitado a 62 dias.":"");
 }
@@ -513,6 +519,8 @@ $("lvCsv").addEventListener("click",()=>{
   const n=Object.keys(porEmp).length;
   toast(n>1?`Baixei ${n} planilhas, uma por empresa. Suba cada uma no Caju da empresa certa.`:"Planilha baixada. Suba o arquivo no Caju em Pedidos por planilha.");
 });
+
+document.addEventListener("click",e=>{if(e.target.closest(".btnPrint"))window.print();});
 
 /* ---------- funcionários ---------- */
 async function telaFunc(){
