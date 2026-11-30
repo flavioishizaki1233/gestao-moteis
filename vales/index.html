@@ -88,6 +88,12 @@ table.cal{font-size:12px;min-width:100%}
 .ed input[type=date]{width:140px}
 .ed tr.off td{opacity:.55}
 .ed td.chk{text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;min-height:36px}
+.chip:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.chip input{width:16px;height:16px;margin:0}
+.cal td.c.man button{box-shadow:inset 0 -3px 0 var(--accent)}
+.cal td.c.f button{color:var(--muted)}
 .ed input[type=checkbox]{width:18px;height:18px}
 .login{max-width:420px;margin:8vh auto;display:grid;gap:12px}
 .login input{width:100%}
@@ -131,6 +137,7 @@ table.cal{font-size:12px;min-width:100%}
   <nav class="tabs noprint" aria-label="Seções" id="tabs">
     <button type="button" class="tab" data-tab="faltas" aria-selected="true">Faltas</button>
     <button type="button" class="tab" data-tab="recarga" aria-selected="false">Recarga da unidade</button>
+    <button type="button" class="tab" data-tab="livre" aria-selected="false">Cálculo livre</button>
     <button type="button" class="tab" data-tab="pedido" aria-selected="false" id="tabPedido" hidden>Pedido Caju</button>
     <button type="button" class="tab" data-tab="func" aria-selected="false">Funcionários</button>
   </nav>
@@ -173,6 +180,32 @@ table.cal{font-size:12px;min-width:100%}
   </section>
 
   <!-- FUNCIONÁRIOS -->
+  <!-- CÁLCULO LIVRE -->
+  <section class="panel" id="vLivre" hidden>
+    <div class="head" style="margin-bottom:6px"><h2>Cálculo livre</h2></div>
+    <p class="note" style="margin:0 0 12px">Para treinamento, entrada no meio da quinzena ou qualquer período fora do padrão. Escolha as datas, a escala e as pessoas. Depois, clique num dia para trocar entre trabalho e folga.</p>
+    <div class="row" style="margin-bottom:14px">
+      <label class="f" for="lvDe">De<input type="date" id="lvDe"></label>
+      <label class="f" for="lvAte">Até<input type="date" id="lvAte"></label>
+      <label class="f" for="lvEscala">Escala<select id="lvEscala">
+        <option value="salva">Usar a escala salva de cada um</option>
+        <option value="12x36a">12x36 (trabalha no 1º dia)</option>
+        <option value="12x36b">12x36 (folga no 1º dia)</option>
+        <option value="5x2">5x2 (segunda a sexta)</option>
+        <option value="6x1">6x1 (folga no domingo)</option>
+        <option value="todos">Todos os dias</option>
+        <option value="nenhum">Nenhum dia (marcar à mão)</option>
+      </select></label>
+    </div>
+    <div class="head" style="margin-bottom:8px"><h3 style="font-family:var(--display);margin:0">Pessoas</h3>
+      <div class="row"><button type="button" class="small" id="lvTodos">Marcar todos</button><button type="button" class="small" id="lvNenhum">Limpar</button></div></div>
+    <div class="chips" id="lvPessoas" style="margin-bottom:16px"></div>
+    <div class="kpis" id="lvKpis" style="margin-bottom:14px"></div>
+    <div class="scroll" id="lvGrid"></div>
+    <div class="row noprint" style="margin-top:14px"><button type="button" class="primary" id="lvCsv">Baixar planilha da Caju (.csv)</button></div>
+    <p class="note" id="lvNota" style="margin:10px 0 0"></p>
+  </section>
+
   <section class="panel" id="vFunc" hidden>
     <div class="head" style="margin-bottom:10px">
       <h2>Funcionários</h2>
@@ -284,13 +317,14 @@ async function carregarCfg(){const r=await sb.from("vales_config").select("*").e
 /* ---------- telas ---------- */
 async function render(){
   for(const b of document.querySelectorAll(".tab")) b.setAttribute("aria-selected",String(b.dataset.tab===S.tab));
-  $("vFaltas").hidden=S.tab!=="faltas"; $("vRecarga").hidden=!(S.tab==="recarga"||S.tab==="pedido"); $("vFunc").hidden=S.tab!=="func";
+  $("vFaltas").hidden=S.tab!=="faltas"; $("vRecarga").hidden=!(S.tab==="recarga"||S.tab==="pedido"); $("vFunc").hidden=S.tab!=="func"; $("vLivre").hidden=S.tab!=="livre";
   $("lblUnidade").hidden=S.tab==="pedido"; $("lblEmpresa").hidden=S.tab!=="pedido";
-  $("lblTipo").hidden=S.tab!=="faltas"; $("lblQ").parentElement.hidden=S.tab==="func";
+  $("lblTipo").hidden=S.tab!=="faltas"; $("lblQ").parentElement.hidden=S.tab==="func"||S.tab==="livre";
   $("lblQ").textContent=S.tab==="faltas"?"Quinzena das faltas":"Recarga da quinzena";
   if(S.tab==="faltas") await telaFaltas();
   else if(S.tab==="recarga") await telaRecarga("motel",S.unidade);
   else if(S.tab==="pedido") await telaRecarga("empresa",S.empresa);
+  else if(S.tab==="livre") await telaLivre();
   else await telaFunc();
 }
 
@@ -374,6 +408,104 @@ $("btnCsv").addEventListener("click",async()=>{
   const r=await sb.from("vales_pedidos").upsert({empresa:S.empresa,quinzena:S.q,total,gerado_por:ME.id,gerado_em:new Date().toISOString(),
     linhas:linhas.map(x=>({id:x.c.id,nome:x.c.nome,cpf:x.c.cpf,dias:x.r.prev,desc:x.r.desc,va:x.r.va,vt:x.r.vt}))});
   toast(r.error?"Planilha baixada, mas o histórico não foi salvo.":"Planilha baixada. Suba o arquivo no Caju em Pedidos por planilha.");
+});
+
+/* ---------- cálculo livre ---------- */
+const LV={de:null,ate:null,escala:"salva",sel:new Set(),man:{},flags:{},carregado:""};
+function isoAdd(iso,n){const d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+function lvDias(){const out=[];if(!LV.de||!LV.ate||LV.ate<LV.de)return out;let d=LV.de;while(d<=LV.ate&&out.length<62){out.push(d);d=isoAdd(d,1);}return out;}
+function lvTrabalha(c,iso,i){
+  const k=c.id+"|"+iso; if(k in LV.man) return LV.man[k];
+  if(S.oc[k]) return false;
+  const w=dowOf(iso);
+  switch(LV.escala){
+    case "12x36a": return i%2===0;
+    case "12x36b": return i%2===1;
+    case "5x2": return w>=1&&w<=5;
+    case "6x1": return w!==0;
+    case "todos": return true;
+    case "nenhum": return false;
+    default: return previsto(c,iso).p;
+  }
+}
+function lvRegime(c){return LV.escala.startsWith("12x36")?"12x36":LV.escala==="salva"?c.regime:"outro";}
+function lvFlags(c){return LV.flags[c.id]||(LV.flags[c.id]={va:c.usa_va,vt:c.usa_vt});}
+function lvCalc(c,dias){
+  const n=dias.filter((d,i)=>lvTrabalha(c,d,i)).length, f=lvFlags(c);
+  const vaD=f.va?S.cfg.va_dia*(lvRegime(c)==="12x36"?S.cfg.va_mult_12x36:1):0, vtD=f.vt?S.cfg.vt_dia:0;
+  return {n,va:n*vaD,vt:n*vtD,total:n*(vaD+vtD)};
+}
+async function telaLivre(){
+  if(!LV.de){const h=new Date();LV.de=h.getFullYear()+"-"+pad(h.getMonth()+1)+"-"+pad(h.getDate());LV.ate=isoAdd(LV.de,6);}
+  $("lvDe").value=LV.de; $("lvAte").value=LV.ate; $("lvEscala").value=LV.escala;
+  const dias=lvDias();
+  if(!dias.length){$("lvGrid").innerHTML='<div class="empty">Escolha uma data final igual ou depois da inicial.</div>';$("lvKpis").innerHTML="";return;}
+  const chave=S.unidade+"|"+dias[0]+"|"+dias[dias.length-1];
+  if(LV.carregado!==chave){
+    $("lvGrid").innerHTML='<div class="empty">Carregando…</div>';
+    if(!await carregar("motel",S.unidade,dias[0],dias[dias.length-1])) return;
+    if(!LV.carregado.startsWith(S.unidade+"|")){LV.sel=new Set();LV.flags={};}
+    LV.carregado=chave;
+  }
+  const ativos=S.colab.filter(c=>c.ativo);
+  $("lvPessoas").innerHTML=ativos.length?ativos.map(c=>`<label class="chip"><input type="checkbox" data-p="${c.id}" ${LV.sel.has(c.id)?"checked":""}>${esc(c.nome)}</label>`).join(""):'<div class="empty">Nenhum funcionário ativo nesta unidade. Cadastre na aba Funcionários.</div>';
+  lvDesenhar();
+}
+function lvDesenhar(){
+  const dias=lvDias(); const lista=S.colab.filter(c=>c.ativo&&LV.sel.has(c.id));
+  if(!lista.length){$("lvGrid").innerHTML='<div class="empty">Marque uma ou mais pessoas acima.</div>';$("lvKpis").innerHTML="";$("lvNota").textContent="";return;}
+  let tN=0,tVa=0,tVt=0;
+  const head='<tr><th class="nm" scope="col">Funcionário</th>'+dias.map(d=>{const w=dowOf(d);return `<th scope="col" class="${w===0?"dom":""}">${DOWL[w]}<br>${d.slice(8)}<br><span style="font-weight:400">${d.slice(5,7)}</span></th>`;}).join("")+'<th scope="col">Dias</th><th scope="col">VA</th><th scope="col">VT</th><th scope="col">Total</th></tr>';
+  const rows=lista.map(c=>{
+    const r=lvCalc(c,dias), f=lvFlags(c); tN+=r.n;tVa+=r.va;tVt+=r.vt;
+    const tds=dias.map((d,i)=>{const k=c.id+"|"+d, t=lvTrabalha(c,d,i), man=k in LV.man, o=S.oc[k];
+      const txt=t?"✓":(o&&!man?TIPO[o].s:"F");
+      return `<td class="c ${t?"w":"f"} ${man?"man":""}"><button type="button" data-c="${c.id}" data-d="${d}" data-i="${i}" aria-label="${esc(c.nome)}, ${d.slice(8)}/${d.slice(5,7)}: ${t?"trabalho":"folga"}. Clique para trocar">${txt}</button></td>`;}).join("");
+    return `<tr><th class="nm" scope="row">${esc(c.nome)}<small>${lvRegime(c)==="12x36"?"12x36 · VA em dobro":esc(c.cargo||"")}${c.cpf&&cpfOk(c.cpf)?"":" · CPF inválido"}</small></th>${tds}
+      <td class="sum"><b>${r.n}</b></td>
+      <td class="sum"><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-fl="va" data-c="${c.id}" ${f.va?"checked":""} aria-label="Pagar VA para ${esc(c.nome)}">${brl(r.va)}</label></td>
+      <td class="sum"><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-fl="vt" data-c="${c.id}" ${f.vt?"checked":""} aria-label="Pagar VT para ${esc(c.nome)}">${brl(r.vt)}</label></td>
+      <td class="sum"><b>${brl(r.total)}</b></td></tr>`;
+  }).join("");
+  $("lvGrid").innerHTML=`<table class="cal"><thead>${head}</thead><tbody>${rows}</tbody></table>`;
+  $("lvKpis").innerHTML=`<div class="kpi"><span class="l">Dias trabalhados</span><span class="v">${tN}</span></div>
+    <div class="kpi"><span class="l">Vale-alimentação</span><span class="v">${brl(tVa)}</span></div>
+    <div class="kpi"><span class="l">Vale-transporte (Mobilidade)</span><span class="v">${brl(tVt)}</span></div>
+    <div class="kpi main"><span class="l">Total</span><span class="v">${brl(tVa+tVt)}</span></div>`;
+  const lim=lvDias().length>=62&&LV.ate>isoAdd(LV.de,61);
+  $("lvNota").textContent=`Valores: VT ${brl(S.cfg.vt_dia)} por dia, VA ${brl(S.cfg.va_dia)} por dia (${S.cfg.va_mult_12x36}× no plantão 12x36). Faltas já lançadas no período aparecem como folga. Dias trocados à mão ficam sublinhados; ao mudar a escala ou as datas, eles voltam ao automático.`+(lim?" O período foi limitado a 62 dias.":"");
+}
+$("lvDe").addEventListener("change",e=>{LV.de=e.target.value;LV.man={};telaLivre();});
+$("lvAte").addEventListener("change",e=>{LV.ate=e.target.value;LV.man={};telaLivre();});
+$("lvEscala").addEventListener("change",e=>{LV.escala=e.target.value;LV.man={};lvDesenhar();});
+$("lvPessoas").addEventListener("change",e=>{const id=e.target.dataset.p;if(!id)return;if(e.target.checked)LV.sel.add(id);else LV.sel.delete(id);lvDesenhar();});
+$("lvTodos").addEventListener("click",()=>{S.colab.filter(c=>c.ativo).forEach(c=>LV.sel.add(c.id));telaLivre();});
+$("lvNenhum").addEventListener("click",()=>{LV.sel.clear();telaLivre();});
+$("lvGrid").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-c]"); if(!b) return;
+  const c=S.colab.find(x=>x.id===b.dataset.c), k=c.id+"|"+b.dataset.d;
+  const atual=lvTrabalha(c,b.dataset.d,Number(b.dataset.i));
+  LV.man[k]=!atual;
+  const sc=$("lvGrid").scrollLeft; lvDesenhar(); $("lvGrid").scrollLeft=sc;
+});
+$("lvGrid").addEventListener("change",e=>{
+  const el=e.target; if(!el.dataset.fl) return;
+  const c=S.colab.find(x=>x.id===el.dataset.c); lvFlags(c)[el.dataset.fl]=el.checked; lvDesenhar();
+});
+$("lvCsv").addEventListener("click",()=>{
+  const dias=lvDias();
+  const linhas=S.colab.filter(c=>c.ativo&&LV.sel.has(c.id)).map(c=>({c,r:lvCalc(c,dias)})).filter(x=>x.r.total>0);
+  if(!linhas.length){toast("Nenhum valor para recarregar.");return;}
+  const ruins=linhas.filter(x=>!cpfOk(x.c.cpf));
+  if(ruins.length){toast("CPF inválido: "+ruins.map(x=>x.c.nome).join(", ")+". Corrija na aba Funcionários.");return;}
+  const porEmp={}; for(const x of linhas){(porEmp[x.c.empresa||x.c.motel]=porEmp[x.c.empresa||x.c.motel]||[]).push(x);}
+  for(const [emp,ls] of Object.entries(porEmp)){
+    const csv=[CAJU_HEAD].concat(ls.map(x=>[x.c.cpf,"",num(x.r.va),num(x.r.vt),"0","0","0","0","0","0","0","0","0"].join(";"))).join("\r\n")+"\r\n";
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+    a.download=`caju-${emp}-${dias[0]}-a-${dias[dias.length-1]}.csv`;document.body.appendChild(a);a.click();a.remove();
+  }
+  const n=Object.keys(porEmp).length;
+  toast(n>1?`Baixei ${n} planilhas, uma por empresa. Suba cada uma no Caju da empresa certa.`:"Planilha baixada. Suba o arquivo no Caju em Pedidos por planilha.");
 });
 
 /* ---------- funcionários ---------- */
