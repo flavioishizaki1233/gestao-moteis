@@ -457,11 +457,15 @@ function validar(E){
     } else {
       /* folgas e horas por semana */
       for(let ws=week(R.a)*7-3; ws<=R.b; ws+=7){
-        let folgas=0,horas=0; for(let k=0;k<7;k++){const n=ws+k;const c=F[n];if(!c)continue;if(c.v!=="T")folgas++;else horas+=jornada(e,n).trab;}
+        /* dias de outro mês (semana que vira o mês) ainda não estão nesta escala: não contam como trabalho */
+        let folgas=0,horas=0,fora=0; for(let k=0;k<7;k++){const n=ws+k;if(n<R.a||n>R.b){fora++;continue;}const c=F[n];if(!c)continue;if(c.v!=="T")folgas++;else horas+=jornada(e,n).trab;}
         const lim=Math.max(...[0,1,2,3,4,5,6].map(k=>faseDia(ws+k)));
         const minF=e.regime==="5x2"?2:1;
-        if(folgas<minF) out.push({lv:"bad",e,msg:`Semana de ${fmtD(ws)}: ${folgas} folga(s), o ${e.regime} exige ${minF}.`});
-        if(horas>lim+0.05) out.push({lv:"bad",e,msg:`Semana de ${fmtD(ws)}: ${fmtH(horas)} trabalhadas, acima do limite de ${lim}h.`});
+        const ini=Math.max(ws,R.a), fim=Math.min(ws+6,R.b);
+        const outroMes=fora?(ws<R.a?`${fmtD(ws)} a ${fmtD(R.a-1)}`:`${fmtD(R.b+1)} a ${fmtD(ws+6)}`):"";
+        if(folgas+fora<minF) out.push({lv:"bad",e,msg:`Semana de ${fmtD(ws)}: ${folgas} folga(s), o ${e.regime} exige ${minF}.`});
+        else if(folgas<minF&&ws>R.b-6) out.push({lv:"warn",e,msg:`Semana de ${fmtD(ws)} continua no mês seguinte: falta ${minF-folgas} folga(s) entre ${outroMes} (lançar na escala do próximo mês).`});
+        if(horas>lim+0.05) out.push({lv:"bad",e,msg:`Semana de ${fmtD(ws)}: ${fmtH(horas)} trabalhadas${fora?` só de ${fmtD(ini)} a ${fmtD(fim)}`:""}, acima do limite de ${lim}h.`});
       }
       /* domingos */
       const suns=[];for(let n=R.a;n<=R.b;n++) if(dow(n)===6) suns.push(n);
