@@ -309,6 +309,12 @@ async function carregar(col,val,ini,fim){
     ids.length?sb.from("vales_ocorrencias").select("colaborador_id,data,tipo").in("colaborador_id",ids).gte("data",ini).lte("data",fim):{data:[]}
   ]);
   for(const x of e.data||[]) S.esc[x.motel+"|"+x.mes]=x.resumo||{};
+  /* quem a empresa paga mas trabalha em outra unidade: busca só os dias dessas pessoas */
+  const fora=S.colab.filter(c=>c.escala_id&&!S.esc[c.motel+"|"+ini.slice(0,7)]);
+  if(fora.length){
+    const d=await sb.rpc("vales_dias_escala",{p_ids:fora.map(c=>c.id),p_meses:mesesEntre(ini.slice(0,7),fim.slice(0,7))});
+    for(const x of d.data||[]){const k=x.motel+"|"+x.mes;S.esc[k]=S.esc[k]||{};S.esc[k][x.escala_id]={dias:x.dias};}
+  }
   for(const x of o.data||[]) S.oc[x.colaborador_id+"|"+x.data]=x.tipo;
   return true;
 }
@@ -622,7 +628,7 @@ async function depoisDoLogin(user){
   const opts=PERM.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join("");
   $("selUnidade").innerHTML=opts; $("selEmpresa").innerHTML=opts;
   S.unidade=PERM[0].id; S.empresa=PERM[0].id;
-  $("tabPedido").hidden=!ADMIN;
+  $("tabPedido").hidden=false;
   $("userEmail").textContent=user.email; $("app").hidden=false;
   await carregarCfg(); montarQuinzenas(); await render();
 }
