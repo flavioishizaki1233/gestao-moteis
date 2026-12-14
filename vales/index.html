@@ -7,16 +7,16 @@
 <link rel="icon" href="/assets/icone.png">
 <link rel="apple-touch-icon" href="/assets/icone.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Controle de VT e VA: faltas por quinzena, recarga da unidade, pedido da Caju por empresa e cadastro dos funcionários. */
 :root{
-  --bg:#0e0d0c; --panel:#181614; --ink:#f3efe7; --muted:#a39d92; --line:#2e2a25;
-  --accent:#d4af5a; --accent-soft:#2f2715; --on-accent:#14110b;
-  --bad:#ff7a6b; --bad-soft:#47231f; --warn:#e9b04f; --warn-soft:#3d3020; --ok:#6cc68f; --ok-soft:#1f3a2a; --info:#7fb0ef; --info-soft:#1f2d42;
-  --folga:#24211d; --sun:#221d12;
-  --display:"Archivo",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
-  color-scheme:dark;
+  --bg:#f7f7f5; --panel:#ffffff; --ink:#111111; --muted:#6f6f6b; --line:#ebebe8;
+  --accent:#111111; --accent-soft:#f1f1ef; --on-accent:#ffffff;
+  --bad:#c7362b; --bad-soft:#fdecea; --warn:#a8650a; --warn-soft:#fdf2df; --ok:#1d7a45; --ok-soft:#e6f5ec; --info:#2a62c9; --info-soft:#e9f0fd;
+  --folga:#ffffff; --sun:#fafaf8; --dia:#fff3dc; --dia-ink:#9a5800; --noite:#eceafe; --noite-ink:#4a3fbf;
+  --display:"Inter",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"Inter",ui-monospace,monospace;
+  color-scheme:light;
 }
 .logo{height:34px;width:auto;display:block;margin-bottom:10px}
 *{box-sizing:border-box}
@@ -103,13 +103,32 @@ table.cal{font-size:12px;min-width:100%}
 #toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 .printonly{display:none}
+
+/* Visual claro e minimalista */
+body{-webkit-font-smoothing:antialiased}
+h1{font-weight:700;letter-spacing:-.02em;font-size:26px}
+h2{font-weight:600;letter-spacing:-.01em}
+.panel{border-radius:14px;border-color:var(--line);box-shadow:0 1px 2px rgba(0,0,0,.03)}
+select,input[type=month],input[type=time],input[type=number],input[type=text],input[type=date],input[type=email],input[type=password]{border-radius:8px;border-color:#e2e2de;background:#fff}
+button,a.btn{border-radius:8px;border-color:#e2e2de;font-weight:500}
+button:hover,a.btn:hover{border-color:#bdbdb8;background:#fafaf8}
+button.primary{background:#111;border-color:#111;color:#fff}
+button.primary:hover{background:#2a2a2a;border-color:#2a2a2a}
+:focus-visible{outline:2px solid #111;outline-offset:2px}
+.tab{background:transparent;border-color:transparent;color:var(--muted);font-weight:500}
+.tab:hover{background:#efefec;border-color:transparent}
+.tab[aria-selected="true"]{background:#111;color:#fff;border-color:#111}
+.who a{color:var(--muted)!important;text-decoration:none}
+.who a:hover{color:var(--ink)!important}
+.pill.acc{background:#111;color:#fff}
+.kpi .v{font-weight:700;letter-spacing:-.02em}
 @media print{.printonly{display:block}.who,.tabs{display:none!important}.cal td.c button{min-height:26px}.cal th,.cal td{height:28px}.kpi.main{border:2px solid #000}@page{size:A4 landscape;margin:10mm}:root{--bg:#fff;--panel:#fff;--ink:#000;--muted:#555;--line:#ccc;--accent:#8a6a1f;--accent-soft:#f5ecd6;--on-accent:#fff;--folga:#eee;--sun:#fff;--bad:#b42318;--bad-soft:#fde4e1;--warn:#8a5a00;--warn-soft:#fbefd6;--ok:#1f7a45;--ok-soft:#e3f3e8;--info:#1f4f8a;--info-soft:#e3ecf7;color-scheme:light}body{background:#fff;padding:0}.noprint{display:none!important}.panel{border:none;padding:0}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 <section class="panel login" id="loginBox" hidden>
-  <img class="logo" style="height:44px" src="/assets/logo-sfera.png" alt="Sfera Motel" width="640" height="216">
+  <img class="logo" style="height:44px" src="/assets/logo-sfera-preta.png" alt="Sfera Motel" width="640" height="216">
   <h1>Vales (VT e VA)</h1>
   <div class="sub">Entre com o mesmo e-mail e senha do gerador de escala.</div>
   <form id="loginForm" class="login" style="margin:0">
@@ -128,7 +147,7 @@ table.cal{font-size:12px;min-width:100%}
 <div class="wrap" id="app" hidden>
   <header class="head">
     <div>
-      <img class="logo" src="/assets/logo-sfera.png" alt="Sfera Motel" width="640" height="216">
+      <img class="logo" src="/assets/logo-sfera-preta.png" alt="Sfera Motel" width="640" height="216">
       <h1>Vales (VT e VA)</h1>
       <div class="sub">Lance as faltas da quinzena. A recarga da Caju sai só pelos dias trabalhados.</div>
     </div>

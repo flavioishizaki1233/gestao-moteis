@@ -7,16 +7,16 @@
 <link rel="icon" href="/assets/icone.png">
 <link rel="apple-touch-icon" href="/assets/icone.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Layout: barra de controle no topo, resumo de alertas, grade do mês por cargo, cobertura x demanda, equipe e regras. */
 :root{
-  --bg:#0e0d0c; --panel:#181614; --ink:#f3efe7; --muted:#a39d92; --line:#2e2a25;
-  --accent:#d4af5a; --accent-soft:#2f2715; --on-accent:#14110b;
-  --bad:#ff7a6b; --bad-soft:#47231f; --warn:#e9b04f; --warn-soft:#3d3020; --ok:#6cc68f; --ok-soft:#1f3a2a; --info:#7fb0ef; --info-soft:#1f2d42;
-  --folga:#24211d; --sun:#221d12;
-  --display:"Archivo",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
-  color-scheme:dark;
+  --bg:#f7f7f5; --panel:#ffffff; --ink:#111111; --muted:#6f6f6b; --line:#ebebe8;
+  --accent:#111111; --accent-soft:#f1f1ef; --on-accent:#ffffff;
+  --bad:#c7362b; --bad-soft:#fdecea; --warn:#a8650a; --warn-soft:#fdf2df; --ok:#1d7a45; --ok-soft:#e6f5ec; --info:#2a62c9; --info-soft:#e9f0fd;
+  --folga:#ffffff; --sun:#fafaf8; --dia:#fff3dc; --dia-ink:#9a5800; --noite:#eceafe; --noite-ink:#4a3fbf;
+  --display:"Inter",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"Inter",ui-monospace,monospace;
+  color-scheme:light;
 }
 .logo{height:34px;width:auto;display:block;margin-bottom:10px}
 *{box-sizing:border-box}
@@ -113,6 +113,47 @@ textarea#copyBox{width:100%;height:120px;font:12px var(--mono);display:none;marg
 table.adm{font-size:13px;width:100%}
 .adm th{text-align:left;font-size:11px;color:var(--muted);padding:6px;border-bottom:1px solid var(--line)}
 .adm td{padding:6px;border-bottom:1px solid var(--line)}
+
+/* Visual claro e minimalista */
+body{-webkit-font-smoothing:antialiased}
+h1{font-weight:700;letter-spacing:-.02em;font-size:26px}
+h2{font-weight:600;letter-spacing:-.01em}
+.panel{border-radius:14px;border-color:var(--line);box-shadow:0 1px 2px rgba(0,0,0,.03)}
+select,input[type=month],input[type=time],input[type=number],input[type=text],input[type=date],input[type=email],input[type=password]{border-radius:8px;border-color:#e2e2de;background:#fff}
+button,a.btn{border-radius:8px;border-color:#e2e2de;font-weight:500}
+button:hover,a.btn:hover{border-color:#bdbdb8;background:#fafaf8}
+button.primary{background:#111;border-color:#111;color:#fff}
+button.primary:hover{background:#2a2a2a;border-color:#2a2a2a}
+:focus-visible{outline:2px solid #111;outline-offset:2px}
+.tab{background:transparent;border-color:transparent;color:var(--muted);font-weight:500}
+.tab:hover{background:#efefec;border-color:transparent}
+.tab[aria-selected="true"]{background:#111;color:#fff;border-color:#111}
+.who a{color:var(--muted)!important;text-decoration:none}
+.who a:hover{color:var(--ink)!important}
+.pill.acc{background:#111;color:#fff}
+.kpi .v{font-weight:700;letter-spacing:-.02em}
+
+.esc th,.esc td{border-bottom:1px solid #f1f1ee;height:40px}
+.esc thead th{font-weight:500;color:#9a9a95;padding:8px 0}
+.esc thead th.dom{color:var(--ink);font-weight:700}
+.esc td.c{border-left:0;font-family:var(--body);font-weight:600;font-size:11px;padding:0 2px}
+.esc td.c .chip{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:24px;border-radius:6px;padding:0 4px}
+.esc td.c.w .chip{background:var(--dia);color:var(--dia-ink)}
+.esc td.c.w.noite .chip{background:var(--noite);color:var(--noite-ink)}
+.esc td.c.f{background:transparent;color:#c4c4bf}
+.esc td.c.f .chip{font-weight:500}
+.esc td.c.x{background:transparent}
+.esc td.c.x .chip{background:var(--info-soft);color:var(--info)}
+.esc td.c.dom{background:var(--sun)}
+.esc td.c.man{box-shadow:none}
+.esc td.c.man .chip{box-shadow:inset 0 0 0 1.5px #111}
+.esc td.c.err .chip{box-shadow:inset 0 0 0 2px var(--bad)}
+.esc td.c.err{box-shadow:none}
+.esc td.c:hover{outline:none}
+.esc td.c:hover .chip{outline:2px solid #111;outline-offset:1px}
+.esc td.sum{border-left:0;color:var(--ink);font-weight:500}
+.sw{border-radius:4px;border-color:#e2e2de}
+@media print{.esc td.c .chip{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media print{
   :root{--bg:#fff;--panel:#fff;--ink:#000;--muted:#555;--line:#ccc;--accent:#8a6a1f;--accent-soft:#f5ecd6;--on-accent:#fff;--folga:#eee;--sun:#fff;color-scheme:light}
   body{background:#fff;color:#000;padding:0}
@@ -127,7 +168,7 @@ table.adm{font-size:13px;width:100%}
 </head>
 <body>
 <section class="panel login" id="loginBox" hidden>
-  <img class="logo" style="height:44px" src="/assets/logo-sfera.png" alt="Sfera Motel" width="640" height="216">
+  <img class="logo" style="height:44px" src="/assets/logo-sfera-preta.png" alt="Sfera Motel" width="640" height="216">
   <h1>Gerador de Escala</h1>
   <div class="sub">Entre com o e-mail e a senha da sua conta.</div>
   <form id="loginForm" class="login" style="margin:0">
@@ -145,7 +186,7 @@ table.adm{font-size:13px;width:100%}
 <div class="wrap" id="app" hidden>
   <header class="head">
     <div>
-      <img class="logo" src="/assets/logo-sfera.png" alt="Sfera Motel" width="640" height="216">
+      <img class="logo" src="/assets/logo-sfera-preta.png" alt="Sfera Motel" width="640" height="216">
       <h1>Gerador de Escala</h1>
       <div class="sub" id="subtitle">Escala mensal por cargo, com as regras de transição da jornada e a demanda de limpeza do Motel+.</div>
     </div>
@@ -181,10 +222,10 @@ table.adm{font-size:13px;width:100%}
     <div class="head" style="margin-bottom:10px">
       <h2 id="gridTitle">Escala</h2>
       <div class="legend noprint">
-        <span><span class="sw" style="background:var(--panel)"></span>Trabalho (hora de entrada)</span>
+        <span><span class="sw" style="background:var(--dia);border-color:var(--dia)"></span>Manhã/dia (hora de entrada)</span><span><span class="sw" style="background:var(--noite);border-color:var(--noite)"></span>Tarde/noite</span>
         <span><span class="sw" style="background:var(--folga)"></span>F = folga</span>
-        <span><span class="sw" style="background:var(--info-soft)"></span>FE = férias/afastamento</span>
-        <span><span class="sw" style="box-shadow:inset 0 -3px 0 var(--accent)"></span>ajuste manual</span>
+        <span><span class="sw" style="background:var(--info-soft);border-color:var(--info-soft)"></span>FE = férias/afastamento</span>
+        <span><span class="sw" style="box-shadow:inset 0 0 0 1.5px #111"></span>ajuste manual</span>
         <span>Clique num dia para trocar: trabalho → folga → férias → automático</span>
       </div>
     </div>
@@ -210,7 +251,7 @@ table.adm{font-size:13px;width:100%}
         <span><span class="sw" style="background:var(--bad-soft)"></span>falta gente</span>
         <span><span class="sw" style="background:var(--warn-soft)"></span>no limite</span>
         <span><span class="sw" style="background:var(--ok-soft)"></span>ok</span>
-        <span><span class="sw" style="background:var(--info-soft)"></span>sobra</span>
+        <span><span class="sw" style="background:var(--info-soft);border-color:var(--info-soft)"></span>sobra</span>
       </div>
     </div>
     <div class="note" id="heatNote" style="margin-bottom:8px"></div>
@@ -586,8 +627,9 @@ function renderGrid(E,R){
     for(let n=R.a;n<=R.b;n++){
       const c=E.fin[e.id][n]; const d=dow(n);
       if(c.v==="T"){dias++;horas+=jornada(e,n).trab;} else if(d===6) domF++;
-      const cls=["c",c.v==="T"?"w":c.v==="F"?"f":"x",d===6?"dom":"",c.man?"man":"",e._bad&&e._bad.has(n)?"err":""].join(" ");
-      h+=`<td class="${cls}" data-e="${e.id}" data-n="${n}" tabindex="0" title="${esc(e.nome)} · ${fmtD(n)} · ${c.v==="T"?"trabalho":c.v==="F"?"folga":"férias/afastamento"}${c.man?" (ajuste manual)":""}">${cellLabel(e,c)}</td>`;
+      const lb=cellLabel(e,c), hr=parseInt(lb,10);
+      const cls=["c",c.v==="T"?"w":c.v==="F"?"f":"x",c.v==="T"&&(hr>=14||hr<5)?"noite":"",d===6?"dom":"",c.man?"man":"",e._bad&&e._bad.has(n)?"err":""].join(" ");
+      h+=`<td class="${cls}" data-e="${e.id}" data-n="${n}" tabindex="0" title="${esc(e.nome)} · ${fmtD(n)} · ${c.v==="T"?"trabalho":c.v==="F"?"folga":"férias/afastamento"}${c.man?" (ajuste manual)":""}"><span class="chip">${lb}</span></td>`;
     }
     h+=`<td class="sum">${dias}</td><td class="sum">${fmtH(horas)}</td><td class="sum">${domF}</td></tr>`;
   }
