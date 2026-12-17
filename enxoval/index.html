@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enxoval — Gestão dos Motéis</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/icone.png">
+<link rel="apple-touch-icon" href="/assets/icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Controle de enxoval da lavanderia central (Rio, Éden e Sfera). Dados no Supabase, acesso por PIN de cada local. */
+:root{--bg:#f7f7f5;--panel:#fff;--ink:#111;--muted:#6f6f6b;--line:#ebebe8;--accent:#111;--accent-soft:#f1f1ef;--bad:#c7362b;--bad-soft:#fdecea;--ok:#1d7a45;--ok-soft:#e6f5ec;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Inter",system-ui,sans-serif;padding:20px clamp(12px,3vw,32px) 60px;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{margin:0;text-wrap:balance}
+h1{font-size:26px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:18px;font-weight:700}
+h3{font-size:17px;font-weight:700}
+p{margin:0}
+.sub{color:var(--muted)}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:18px}
+.logo{height:34px;width:auto;display:block;margin-bottom:10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
+button{font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;cursor:pointer;min-height:44px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;justify-content:space-between}
+.who{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;background:#111;color:#fff}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line)}
+nav.tabs button{flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 12px;font-weight:500;color:var(--muted)}
+nav.tabs button[aria-current=true]{border-color:var(--ink);color:var(--ink);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:999px;padding:6px 14px}
+.chip[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.kp div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kp b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.kp b.r{color:var(--bad)}
+.kp span{font-size:13px;color:var(--muted)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:600;text-align:end;padding:6px 4px;border-bottom:1px solid var(--ink);font-size:12px;vertical-align:bottom;color:var(--muted)}
+td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:end;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:start}
+td.r{color:var(--bad);font-weight:700}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--muted)}}
+.list{display:grid;gap:8px}
+.rm{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.rm>button{width:100%;display:grid;grid-template-columns:110px 120px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:start;border:0;background:none;border-radius:10px;padding:12px 14px;font-weight:500}
+@media(max-width:700px){.rm>button{grid-template-columns:1fr auto}.rm .tp{grid-column:1/-1}}
+.rm .d{font-size:13px;color:var(--muted)}
+.rm .n{font-weight:800}
+.rm .tp{font-size:14px}
+.st{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.st.ok{background:var(--ok-soft);color:var(--ok)}
+.st.pe{background:#111;color:#fff}
+.st.dv{background:var(--bad-soft);color:var(--bad)}
+.det{padding:4px 14px 16px;border-top:1px solid var(--line);display:grid;gap:10px}
+form.f{display:grid;gap:12px;max-width:620px}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:12px;align-items:center}
+.fr label{font-weight:500}
+.hint{font-size:13px;color:var(--muted)}
+.empty{color:var(--muted);padding:8px 0}
+.login{max-width:380px;margin:40px auto;display:grid;gap:14px}
+.login input{font-size:28px;letter-spacing:.3em;text-align:center}
+.ck{display:flex;gap:8px;align-items:center;font-size:14px}
+.ck input{width:20px;min-height:20px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:10px;max-width:min(92vw,520px);font-weight:500;display:none;z-index:9}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <a href="/"><img class="logo" src="/assets/logo-sfera-preta.png" alt="Sfera Motel" width="640" height="216" style="width:auto"></a>
+      <h1>Controle de enxoval</h1>
+      <p class="sub">Lavanderia central · Rio, Éden e Sfera</p>
+    </div>
+    <div class="who" id="who" hidden><span class="tag" id="perfilTag"></span><span class="hint" id="status"></span><button id="sair">Sair</button></div>
+  </header>
+
+  <section id="login" class="panel login" hidden>
+    <h2>Digite o PIN do seu local</h2>
+    <p class="sub">Cada motel e a lavanderia têm um PIN. Peça ao Flávio.</p>
+    <form id="fl" class="f">
+      <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="10" aria-label="PIN" required>
+      <label class="ck"><input type="checkbox" id="lembrar"> Lembrar neste aparelho</label>
+      <button class="primary" id="entrar">Entrar</button>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <nav class="tabs" id="tabs"></nav>
+    <main id="v" style="display:grid;gap:18px;padding-top:16px"></main>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const SB_URL="https://hwfmfjwlymaxmnyuyfyt.supabase.co";
+const SB_KEY="sb_publishable_MSBK5b2uD3UJZguxlhqGIw_IQEO8M56";
+const IT=[['len','Lençol'],['sub','Sublençol'],['fro','Fronha'],['toa','Toalha'],['pis','Toalha de piso'],['rou','Roupão']];
+const MO=[['rio','Rio'],['eden','Éden'],['sfera','Sfera']];
+const PN={adm:'Administração',lav:'Lavanderia',rio:'Rio Motel',eden:'Éden',sfera:'Sfera'};
+const MOT=['Rasgado','Manchado sem recuperação','Cliente levou','Extraviado','Desgaste'];
+const S={perfil:null,rem:[],bx:[],uso:[],cont:[]};
+const ctx={view:'inicio',per:'7d',filt:'pend',open:null,conf:null,busy:false};
+let PIN=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mn=id=>(MO.find(m=>m[0]===id)||[,id])[1];
+const itn=id=>(IT.find(i=>i[0]===id)||[,id])[1];
+const n0=v=>+v||0;
+const tot=o=>IT.reduce((a,[k])=>a+n0(o&&o[k]),0);
+const fmt=n=>n0(n).toLocaleString('pt-BR');
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n))};
+const br=s=>{if(!s)return'';const p=String(s).slice(0,10).split('-');return p[2]+'/'+p[1]};
+const brt=iso=>{try{const d=new Date(iso);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
+const isMo=p=>['rio','eden','sfera'].includes(p);
+const visMo=()=>isMo(S.perfil)?MO.filter(m=>m[0]===S.perfil):MO;
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',5500)}
+
+async function rpc(fn,args){
+  const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok)throw new Error((j&&(j.message||j.hint))||('Erro '+r.status));
+  return j;
+}
+async function carregar(){
+  try{
+    const d=await rpc('enxoval_dados',{p_pin:PIN});
+    S.perfil=d.perfil;S.rem=d.remessas||[];S.bx=d.baixas||[];S.cont=d.contagens||[];S.uso=d.uso||[];
+    $('#status').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    return true;
+  }catch(e){
+    if(/PIN/.test(e.message)){sair();toast('PIN inválido ou trocado. Digite de novo.')}
+    else $('#status').textContent='Sem conexão. Tentando de novo…';
+    return false;
+  }
+}
+
+function range(){const t=today();
+  if(ctx.per==='hoje')return[t,t];
+  if(ctx.per==='ontem'){const y=addDays(t,-1);return[y,y]}
+  if(ctx.per==='mes')return[t.slice(0,8)+'01',t];
+  return[addDays(t,-6),t]}
+const inR=(s,[a,b])=>s&&String(s).slice(0,10)>=a&&String(s).slice(0,10)<=b;
+const z=()=>Object.fromEntries(IT.map(([k])=>[k,0]));
+const addTo=(a,o,sg=1)=>{for(const [k] of IT)a[k]+=sg*n0(o&&o[k])};
+function calc(mo,r){
+  const c={uso:z(),env:z(),chLav:z(),dev:z(),chMo:z(),lav:z(),saidas:0,pend:0};
+  for(const u of S.uso)if(u.mo===mo&&inR(u.data,r)){addTo(c.uso,u.itens);c.saidas+=n0(u.saidas)}
+  for(const x of S.rem){if(x.mo!==mo)continue;
+    if(x.tp==='sujo'){if(inR(x.data,r)){addTo(c.env,x.env);if(x.rec)addTo(c.chLav,x.rec)}if(x.rec)addTo(c.lav,x.rec)}
+    else{if(inR(x.data,r)){addTo(c.dev,x.env);if(x.rec)addTo(c.chMo,x.rec)}addTo(c.lav,x.env,-1)}
+    if(!x.rec)c.pend++}
+  return c}
+
+function views(){const p=S.perfil;
+  if(p==='adm')return[['inicio','Painel'],['remessas','Remessas'],['nova','Nova remessa'],['baixas','Baixas'],['contagem','Contagem']];
+  if(p==='lav')return[['inicio','Receber sujo'],['nova','Devolver limpo'],['remessas','Remessas'],['contagem','Contagem'],['painel','Painel']];
+  return[['inicio','Receber limpo'],['nova','Enviar sujo'],['remessas','Remessas'],['baixas','Baixas'],['contagem','Contagem'],['painel','Painel']]}
+function tabs(){$('#tabs').innerHTML=views().map(([id,n])=>`<button data-v="${id}" aria-current="${ctx.view===id}">${n}</button>`).join('')}
+
+const st=x=>!x.rec?'pe':IT.some(([k])=>n0(x.env[k])!==n0(x.rec[k]))?'dv':'ok';
+const canConf=x=>!x.rec&&(S.perfil==='adm'||(x.tp==='sujo'&&S.perfil==='lav')||(x.tp==='limpo'&&S.perfil===x.mo));
+function detalhe(x){
+  if(ctx.conf===x.id)return `<form class="f" data-conf="${esc(x.id)}">
+    <p class="hint">Contagem cega: conte as peças sem olhar a ficha. O sistema compara sozinho.</p>
+    ${IT.map(([k,nm])=>`<div class="fr"><label for="c_${k}">${nm}</label><input id="c_${k}" name="${k}" type="number" min="0" inputmode="numeric" required placeholder="contado"></div>`).join('')}
+    <div class="fr"><label for="c_por">Quem contou</label><input id="c_por" name="por" required autocomplete="name"></div>
+    <div class="chips"><button class="primary" ${ctx.busy?'disabled':''}>Salvar conferência</button><button type="button" data-cx="1">Cancelar</button></div></form>`;
+  return `<table class="stack"><thead><tr><th>Item</th><th>Enviado</th><th>Contado</th><th>Diferença</th></tr></thead><tbody>
+    ${IT.map(([k,nm])=>{const e=n0(x.env[k]);const df=x.rec?n0(x.rec[k])-e:'';return `<tr><td>${nm}</td><td>${e}</td><td>${x.rec?n0(x.rec[k]):'—'}</td><td class="${df<0?'r':''}">${x.rec?df:''}</td></tr>`}).join('')}
+    </tbody></table>
+    <p class="hint">Enviado por ${esc(x.por)||'—'} · ${n0(x.trouxas)} trouxa(s)${x.rec?' · conferido por '+esc(x.rec_por)+' em '+brt(x.rec_em):''}</p>
+    ${canConf(x)?`<div><button class="primary" data-c="${esc(x.id)}">Conferir agora</button></div>`:''}`}
+function remList(l){
+  if(!l.length)return '<p class="empty">Nenhuma remessa aqui.</p>';
+  return `<div class="list">${l.map(x=>{const s=st(x);const falta=x.rec?tot(x.env)-tot(x.rec):0;return `<div class="rm"><button data-o="${esc(x.id)}" aria-expanded="${ctx.open===x.id}">
+    <span class="d">${brt(x.criado)}</span><span class="n">${esc(x.num)}</span>
+    <span class="tp">${x.tp==='sujo'?esc(mn(x.mo))+' → lavanderia (suja)':'Lavanderia → '+esc(mn(x.mo))+' (limpa)'} · ${fmt(tot(x.env))} peças</span>
+    <span class="st ${s}">${s==='dv'?(falta>0?'Faltam '+falta:'Diferença'):s==='pe'?'Aguardando':'Conferido'}</span></button>
+    ${ctx.open===x.id?`<div class="det">${detalhe(x)}</div>`:''}</div>`}).join('')}</div>`}
+
+function receber(){
+  const p=S.perfil;
+  const l=S.rem.filter(x=>canConf(x)).sort((a,b)=>String(a.criado).localeCompare(String(b.criado)));
+  const tit=p==='lav'?'Roupa suja chegando dos motéis':'Roupa limpa chegando da lavanderia';
+  return `<section class="panel" style="display:grid;gap:12px"><h2>${tit}</h2><p class="sub">Abra a remessa pelo número escrito na ficha da trouxa e conte as peças.</p>${remList(l)}</section>`}
+
+function painel(){
+  const r=range(),ms=visMo();
+  const P=[['hoje','Hoje'],['ontem','Ontem'],['7d','Últimos 7 dias'],['mes','Este mês']];
+  const cs=ms.map(([id])=>[id,calc(id,r)]);
+  let uso=0,env=0,ida=0,volta=0,lav=0,pend=0;
+  for(const [,c] of cs){uso+=tot(c.uso);env+=tot(c.env);lav+=tot(c.lav);pend+=c.pend}
+  for(const x of S.rem){if(!ms.some(m=>m[0]===x.mo)||!x.rec||!inR(x.data,r))continue;const d=tot(x.env)-tot(x.rec);if(x.tp==='sujo')ida+=d;else volta+=d}
+  return `<div class="chips">${P.map(([id,n])=>`<button class="chip" data-p="${id}" aria-pressed="${ctx.per===id}">${n}</button>`).join('')}</div>
+  <div class="kp">
+    <div><b>${fmt(uso)}</b><span>peças usadas (Motel+)</span></div>
+    <div><b>${fmt(env)}</b><span>peças enviadas sujas</span></div>
+    <div><b class="${ida+volta?'r':''}">${fmt(ida+volta)}</b><span>sumiram no trajeto (ida ${fmt(ida)} · volta ${fmt(volta)})</span></div>
+    <div><b>${fmt(lav)}</b><span>na lavanderia agora</span></div>
+    <div><b>${pend}</b><span>remessas aguardando conferência</span></div>
+  </div>
+  <section style="display:grid;gap:10px"><h2>Por motel e por item</h2>
+  <p class="sub">"Usado" vem dos lançamentos automáticos do Motel+ e é atualizado toda madrugada. "Falta enviar" é o usado que ainda não saiu do motel.</p>
+  <div class="grid3">${cs.map(([id,c])=>`<div class="panel"><h3>${esc(mn(id))}</h3><p class="hint" style="margin-bottom:8px">${fmt(c.saidas)} saídas no período · ${fmt(tot(c.lav))} peças na lavanderia agora</p>
+  <table class="stack"><thead><tr><th>Item</th><th>Usado</th><th>Enviado</th><th>Falta enviar</th><th>Chegou lav.</th><th>Voltou limpo</th><th>Chegou motel</th></tr></thead><tbody>
+  ${IT.map(([k,nm])=>{const fe=c.uso[k]-c.env[k],dl=c.env[k]-c.chLav[k],dm=c.dev[k]-c.chMo[k];return `<tr><td>${nm}</td><td>${fmt(c.uso[k])}</td><td>${fmt(c.env[k])}</td><td class="${fe>0?'r':''}">${fe>0?fmt(fe):'0'}</td><td class="${dl>0?'r':''}">${fmt(c.chLav[k])}</td><td>${fmt(c.dev[k])}</td><td class="${dm>0?'r':''}">${fmt(c.chMo[k])}</td></tr>`}).join('')}
+  </tbody></table></div>`).join('')}</div></section>`}
+
+function remessas(){
+  let l=S.rem.slice().sort((a,b)=>String(b.criado).localeCompare(String(a.criado)));
+  if(ctx.filt==='pend')l=l.filter(x=>!x.rec);
+  if(ctx.filt==='div')l=l.filter(x=>st(x)==='dv');
+  const F=[['pend','Aguardando conferência'],['div','Com diferença'],['todas','Todas']];
+  return `<section style="display:grid;gap:12px"><h2>Remessas</h2>
+  <div class="chips">${F.map(([id,n])=>`<button class="chip" data-f="${id}" aria-pressed="${ctx.filt===id}">${n}</button>`).join('')}</div>
+  ${remList(l.slice(0,100))}</section>`}
+
+function nova(){
+  const p=S.perfil;
+  const tpSel=p==='adm'?`<div class="fr"><label for="n_tp">Tipo</label><select id="n_tp" name="tp"><option value="sujo">Suja → lavanderia</option><option value="limpo">Limpa → motel</option></select></div>`:`<input type="hidden" name="tp" value="${isMo(p)?'sujo':'limpo'}">`;
+  const moSel=isMo(p)?`<input type="hidden" name="mo" value="${p}">`:`<div class="fr"><label for="n_mo">${p==='lav'?'Para qual motel':'Motel'}</label><select id="n_mo" name="mo">${MO.map(([id,n])=>`<option value="${id}">${n}</option>`).join('')}</select></div>`;
+  const tit=isMo(p)?`Enviar roupa suja do ${mn(p)}`:p==='lav'?'Devolver roupa limpa':'Nova remessa';
+  return `<section class="panel" style="display:grid;gap:12px"><h2>${esc(tit)}</h2>
+  <p class="sub">${isMo(p)?'Conte as peças antes de entregar. A lavanderia confere na chegada.':p==='lav'?'Conte as peças ao embalar. O motel confere ao receber.':'Cada motel e a lavanderia veem só o próprio formulário.'} Depois de salvar, escreva o número da remessa na ficha de cada trouxa.</p>
+  <form class="f" id="fn">${tpSel}${moSel}
+  ${IT.map(([k,nm])=>`<div class="fr"><label for="n_${k}">${nm}</label><input id="n_${k}" name="${k}" type="number" min="0" inputmode="numeric" value="0"></div>`).join('')}
+  <div class="fr"><label for="n_tr">Quantas trouxas</label><input id="n_tr" name="trouxas" type="number" min="1" value="1" inputmode="numeric"></div>
+  <div class="fr"><label for="n_por">Quem contou</label><input id="n_por" name="por" required autocomplete="name"></div>
+  <div><button class="primary" ${ctx.busy?'disabled':''}>Registrar envio</button></div></form></section>`}
+
+function baixas(){
+  const ms=visMo().map(m=>m[0]),one=ms.length===1;
+  const l=S.bx.slice().sort((a,b)=>String(b.criado).localeCompare(String(a.criado)));
+  return `<section class="panel" style="display:grid;gap:12px"><h2>Registrar baixa</h2><p class="sub">Peça que saiu de circulação. O motivo separa desgaste de sumiço.</p>
+  <form class="f" id="fb">
+  ${one?`<input type="hidden" name="mo" value="${ms[0]}">`:`<div class="fr"><label for="b_mo">Motel</label><select id="b_mo" name="mo">${MO.map(([id,n])=>`<option value="${id}">${n}</option>`).join('')}</select></div>`}
+  <div class="fr"><label for="b_it">Item</label><select id="b_it" name="it">${IT.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></div>
+  <div class="fr"><label for="b_q">Quantidade</label><input id="b_q" name="q" type="number" min="1" value="1" inputmode="numeric"></div>
+  <div class="fr"><label for="b_mt">Motivo</label><select id="b_mt" name="mt">${MOT.map(m=>`<option>${m}</option>`).join('')}</select></div>
+  <div class="fr"><label for="b_por">Quem registrou</label><input id="b_por" name="por" required autocomplete="name"></div>
+  <div><button class="primary" ${ctx.busy?'disabled':''}>Registrar baixa</button></div></form></section>
+  <section style="display:grid;gap:10px"><h2>Baixas registradas</h2>
+  ${l.length?`<table class="stack"><thead><tr><th>Data</th><th>Motel</th><th>Item</th><th>Qtd.</th><th>Motivo</th><th>Quem</th></tr></thead><tbody>
+  ${l.slice(0,100).map(b=>`<tr><td>${br(b.data)}</td><td>${esc(mn(b.mo))}</td><td>${esc(itn(b.it))}</td><td>${fmt(b.q)}</td><td>${esc(b.mt)}</td><td>${esc(b.por)}</td></tr>`).join('')}
+  </tbody></table>`:'<p class="empty">Nenhuma baixa ainda.</p>'}</section>`}
+
+const LOCAIS=[['rio','Rio Motel (suítes + rouparia + sujo)'],['eden','Éden (suítes + rouparia + sujo)'],['sfera','Sfera (suítes + rouparia + sujo)'],['lav','Lavanderia (tudo que está lá)']];
+const locn=id=>(LOCAIS.find(l=>l[0]===id)||[,id])[1].split(' (')[0];
+function contagem(){
+  const p=S.perfil;const locs=p==='adm'?LOCAIS:LOCAIS.filter(l=>l[0]===p);
+  const l=S.cont.slice().sort((a,b)=>String(b.criado).localeCompare(String(a.criado)));
+  return `<section class="panel" style="display:grid;gap:12px"><h2>Contagem de inventário</h2><p class="sub">Conte tudo o que existe no local, de uma vez. A primeira contagem vira o ponto de partida.</p>
+  <form class="f" id="fc">
+  ${locs.length===1?`<input type="hidden" name="local" value="${locs[0][0]}"><p class="hint">Local: <strong>${esc(locs[0][1])}</strong></p>`:`<div class="fr"><label for="k_loc">Local</label><select id="k_loc" name="local">${locs.map(([id,n])=>`<option value="${id}">${esc(n)}</option>`).join('')}</select></div>`}
+  ${IT.map(([k,nm])=>`<div class="fr"><label for="k_${k}">${nm}</label><input id="k_${k}" name="${k}" type="number" min="0" inputmode="numeric" required></div>`).join('')}
+  <div class="fr"><label for="k_por">Quem contou</label><input id="k_por" name="por" required autocomplete="name"></div>
+  <div><button class="primary" ${ctx.busy?'disabled':''}>Salvar contagem</button></div></form></section>
+  <section style="display:grid;gap:10px"><h2>Contagens feitas</h2>
+  ${l.length?`<div style="overflow-x:auto"><table><thead><tr><th>Data</th><th>Local</th>${IT.map(([,n])=>`<th>${n}</th>`).join('')}<th>Total</th></tr></thead><tbody>
+  ${l.slice(0,60).map(c=>`<tr><td>${br(c.data)}</td><td>${esc(locn(c.local))}</td>${IT.map(([k])=>`<td>${fmt(c.itens&&c.itens[k])}</td>`).join('')}<td><strong>${fmt(tot(c.itens))}</strong></td></tr>`).join('')}
+  </tbody></table></div>`:'<p class="empty">Nenhuma contagem ainda.</p>'}</section>`}
+
+function render(live){
+  tabs();
+  if(live){const f=document.activeElement&&document.activeElement.closest('form');if(f)return}
+  const v=ctx.view;
+  const fn=v==='inicio'?(S.perfil==='adm'?painel:receber):({painel,remessas,nova,baixas,contagem}[v]||painel);
+  $('#v').innerHTML=fn();
+  document.querySelectorAll('.stack').forEach(t=>{const hs=[...t.querySelectorAll('th')].map(h=>h.textContent);t.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>td.dataset.l=hs[i]||''))});
+}
+
+function mostrarApp(){
+  $('#login').hidden=true;$('#app').hidden=false;$('#who').hidden=false;
+  $('#perfilTag').textContent=PN[S.perfil]||S.perfil;ctx.view='inicio';render();
+  clearInterval(mostrarApp.t);mostrarApp.t=setInterval(async()=>{if(document.hidden||ctx.busy)return;if(await carregar())render(true)},60000);
+}
+function sair(){PIN=null;S.perfil=null;try{localStorage.removeItem('enx_pin');sessionStorage.removeItem('enx_pin')}catch(e){}
+  clearInterval(mostrarApp.t);$('#app').hidden=true;$('#who').hidden=true;$('#login').hidden=false;$('#pin').value='';$('#pin').focus()}
+$('#sair').addEventListener('click',sair);
+
+$('#fl').addEventListener('submit',async e=>{
+  e.preventDefault();const b=$('#entrar');b.disabled=true;
+  try{const pf=await rpc('enxoval_entrar',{p_pin:$('#pin').value.trim()});
+    if(!pf){toast('PIN não reconhecido.');return}
+    PIN=$('#pin').value.trim();
+    try{($('#lembrar').checked?localStorage:sessionStorage).setItem('enx_pin',PIN)}catch(_){}
+    if(await carregar())mostrarApp();
+  }catch(err){toast('Sem conexão: '+err.message)}finally{b.disabled=false}
+});
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-v],[data-f],[data-o],[data-c],[data-p],[data-cx]');if(!t)return;
+  if(t.dataset.v){ctx.view=t.dataset.v;ctx.open=null;ctx.conf=null;render();window.scrollTo(0,0)}
+  else if(t.dataset.p){ctx.per=t.dataset.p;render()}
+  else if(t.dataset.f){ctx.filt=t.dataset.f;render()}
+  else if(t.dataset.cx){ctx.conf=null;render()}
+  else if(t.dataset.o){const id=t.dataset.o;ctx.open=ctx.open===id?null:id;ctx.conf=null;render()}
+  else if(t.dataset.c){ctx.conf=t.dataset.c;render();const i=$('#c_len');if(i)i.focus()}
+});
+const nums=d=>Object.fromEntries(IT.map(([k])=>[k,Math.max(0,parseInt(d.get(k),10)||0)]));
+async function acao(fn,args,ok){
+  ctx.busy=true;
+  try{const r=await rpc(fn,{p_pin:PIN,...args});await carregar();ok(r);render()}
+  catch(e){toast('Não foi possível salvar: '+e.message)}
+  finally{ctx.busy=false}
+}
+document.addEventListener('submit',e=>{
+  const f=e.target;if(f.id==='fl')return;e.preventDefault();if(ctx.busy)return;
+  const d=new FormData(f),por=String(d.get('por')||'').trim();
+  if(f.id==='fn'){const env=nums(d);if(!tot(env)){toast('Informe ao menos uma peça.');return}
+    acao('enxoval_nova_remessa',{p_mo:String(d.get('mo')),p_tp:String(d.get('tp')),p_env:env,p_trouxas:parseInt(d.get('trouxas'),10)||1,p_por:por},r=>{toast(`Remessa ${r.num} registrada: ${tot(env)} peças. Escreva ${r.num} na ficha de cada trouxa.`);ctx.view='remessas';ctx.filt='pend';ctx.open=r.id})}
+  else if(f.id==='fb')acao('enxoval_baixa',{p_mo:String(d.get('mo')),p_it:String(d.get('it')),p_q:parseInt(d.get('q'),10)||1,p_mt:String(d.get('mt')),p_por:por},()=>toast('Baixa registrada.'));
+  else if(f.id==='fc')acao('enxoval_contagem',{p_local:String(d.get('local')),p_itens:nums(d),p_por:por},()=>toast('Contagem salva.'));
+  else if(f.dataset.conf){const x=S.rem.find(y=>y.id===f.dataset.conf);if(!x)return;const rec=nums(d);
+    acao('enxoval_conferir',{p_id:x.id,p_rec:rec,p_por:por},()=>{ctx.conf=null;const fal=IT.filter(([k])=>rec[k]<n0(x.env[k])).map(([k,n])=>`${n0(x.env[k])-rec[k]} ${n.toLowerCase()}`);
+      toast(fal.length?`Diferença na ${x.num}: faltam ${fal.join(', ')}.`:`${x.num} conferida sem diferenças.`)})}
+});
+
+(async()=>{
+  let p=null;try{p=localStorage.getItem('enx_pin')||sessionStorage.getItem('enx_pin')}catch(e){}
+  if(p){PIN=p;if(await carregar()){mostrarApp();return}}
+  $('#login').hidden=false;$('#pin').focus();
+})();
+}
+</script>
+</body>
+</html>
