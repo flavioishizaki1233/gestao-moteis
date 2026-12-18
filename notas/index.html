@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notas e boletos — Gestão dos Motéis</title>
+<link rel="icon" href="/assets/icone.png">
+<link rel="apple-touch-icon" href="/assets/icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Notas e boletos: acompanhamento (somente leitura) das NFs e boletos que a rotina automática do financeiro processa. Dados: public.nf_boletos. */
+:root{
+  --bg:#f7f7f5; --panel:#fff; --ink:#111; --muted:#6f6f6b; --line:#ebebe8; --soft:#f1f1ef;
+  --bad:#c7362b; --bad-soft:#fdecea; --warn:#a8650a; --warn-soft:#fdf2df; --ok:#1d7a45; --ok-soft:#e6f5ec; --info:#2a62c9; --info-soft:#e9f0fd;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2{margin:0;text-wrap:balance}
+h1{font-size:22px;font-weight:700;letter-spacing:-.02em}
+h2{font-size:16px;font-weight:600}
+.sub{color:var(--muted)}
+.logo{height:30px;width:auto;display:block;margin-bottom:8px}
+button{font:inherit;color:var(--ink);cursor:pointer}
+:focus-visible{outline:2px solid #111;outline-offset:2px}
+input{font:inherit;color:var(--ink);background:#fff;border:1px solid #e2e2de;border-radius:10px;padding:10px 12px;width:100%}
+.btn{border:1px solid #e2e2de;background:#fff;border-radius:10px;padding:10px 14px;font-weight:500;min-height:42px}
+.btn.primary{background:#111;border-color:#111;color:#fff;font-weight:600}
+
+.login{max-width:420px;margin:8vh auto;padding:20px;display:grid;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+label.f{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:500}
+.msg{font-size:13px;min-height:1.2em}.msg.err{color:var(--bad)}
+
+header.top{padding:14px 16px 0;max-width:960px;margin:0 auto}
+.toprow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.who{font-size:12px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.who a{color:var(--muted);text-decoration:none}
+.who button{background:none;border:0;color:var(--muted);padding:0;font-size:12px;text-decoration:underline}
+main{max-width:960px;margin:0 auto;padding:12px 16px 80px}
+.row{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.chip{flex:0 0 auto;border:1px solid #e2e2de;background:#fff;border-radius:999px;padding:7px 13px;font-size:14px;white-space:nowrap}
+.chip.on{background:#111;border-color:#111;color:#fff}
+.chip .n{font-size:12px;opacity:.7;margin-left:4px}
+
+.info{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--muted);margin:4px 0 12px}
+.info b{color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile .k{font-size:12px;color:var(--muted);font-weight:500}
+.tile .v{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-top:2px}
+.tile .s{font-size:12px;color:var(--muted)}
+.tile.warn .v{color:var(--warn)} .tile.bad .v{color:var(--bad)}
+
+.tools{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.tools input{max-width:320px}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.it{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 14px;border-top:1px solid var(--line)}
+.it:first-child{border-top:0}
+.it .f{font-weight:600}
+.it .d{font-size:13px;color:var(--muted)}
+.it .val{font-weight:700;text-align:right;white-space:nowrap}
+.it .venc{font-size:13px;text-align:right;color:var(--muted);white-space:nowrap}
+.it .venc.soon{color:var(--bad);font-weight:600}
+.it .mot{grid-column:1/-1;font-size:13px;color:var(--warn);background:var(--warn-soft);border-radius:8px;padding:6px 10px;margin-top:4px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.b{font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--soft);color:var(--muted)}
+.b.lancado{background:var(--ok-soft);color:var(--ok)}
+.b.anexado{background:var(--info-soft);color:var(--info)}
+.b.aguardando_boleto,.b.para_aprovar{background:var(--warn-soft);color:var(--warn)}
+.b.revisao,.b.recusado{background:var(--bad-soft);color:var(--bad)}
+.empty{color:var(--muted);text-align:center;padding:28px 8px}
+.foot{font-size:12px;color:var(--muted);margin-top:10px}
+@media (max-width:560px){.tiles{grid-template-columns:1fr 1fr}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+
+<section class="login" id="loginBox" hidden>
+  <img class="logo" style="height:40px" src="/assets/logo-sfera-preta.png" alt="Sfera Motel" width="640" height="216">
+  <h1>Notas e boletos</h1>
+  <div class="sub">Entre com o mesmo e-mail e senha da escala e dos vales.</div>
+  <form id="loginForm" style="display:grid;gap:12px">
+    <label class="f" for="lgEmail">E-mail<input type="email" id="lgEmail" autocomplete="username" required></label>
+    <label class="f" for="lgSenha">Senha<input type="password" id="lgSenha" autocomplete="current-password" minlength="6" required></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="submit">Entrar</button><button class="btn" type="button" id="lgEsqueci">Esqueci a senha</button></div>
+    <div class="msg" id="lgMsg" role="status"></div>
+  </form>
+</section>
+
+<section class="login" id="semAcesso" hidden>
+  <h2>Conta sem acesso liberado</h2>
+  <div class="sub">Você entrou como <b id="saEmail"></b>, mas ainda não tem nenhum motel liberado. Peça ao Flávio para liberar e depois atualize a página.</div>
+  <div><button class="btn" type="button" id="saSair">Sair</button></div>
+</section>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="toprow">
+      <div>
+        <a href="/"><img class="logo" src="/assets/logo-sfera-preta.png" alt="Sfera Motel" width="640" height="216"></a>
+        <h1>Notas e boletos</h1>
+      </div>
+      <div class="who"><a href="/">Início</a><span id="userEmail"></span><button type="button" id="btnSair">Sair</button></div>
+    </div>
+  </header>
+  <main>
+    <div class="info">Continue mandando a <b>NF e o boleto por e-mail</b> para <b>financeiro@sferamoteis.com.br</b>. O lançamento no Finanças é automático (às 8h52 e às 16h52) e aparece aqui depois.</div>
+    <div class="row" id="motels" aria-label="Motel"></div>
+    <div class="row" id="sits" aria-label="Situação"></div>
+    <div class="row" id="pers" aria-label="Período"></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="tools"><input type="search" id="busca" placeholder="Buscar fornecedor ou NF" aria-label="Buscar"></div>
+    <div class="list" id="list"><div class="empty">Carregando…</div></div>
+    <div class="foot" id="foot"></div>
+  </main>
+</div>
+
+<script>
+const SB_URL="https://hwfmfjwlymaxmnyuyfyt.supabase.co";
+const SB_KEY="sb_publishable_MSBK5b2uD3UJZguxlhqGIw_IQEO8M56";
+const MOTEIS=[{id:"sfera",nome:"Sfera Motel"},{id:"rio",nome:"Rio Motel"},{id:"real",nome:"Pousada Real"},{id:"eden",nome:"Jardim do Éden"}];
+const SIT={lancado:"Lançado",anexado:"Anexado em despesa existente",aguardando_boleto:"Aguardando boleto",para_aprovar:"Para aprovar",revisao:"Em revisão",recusado:"Recusado"};
+const SITS=[{k:"todos",t:"Todos"},{k:"pend",t:"Pendentes"},{k:"lancado",t:"Lançados"}];
+const PEND=new Set(["aguardando_boleto","para_aprovar","revisao"]);
+const PERS=[{k:"30",t:"Recebidos em 30 dias"},{k:"mes",t:"Este mês"},{k:"90",t:"90 dias"},{k:"tudo",t:"Tudo"}];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fold=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const brl=n=>Number(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const dt=s=>s?s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4):"—";
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function hoje(){const d=new Date(Date.now()-4*3600000);return d.toISOString().slice(0,10)} // Manaus
+function diasAte(s){return Math.round((new Date(s+"T12:00:00Z")-new Date(hoje()+"T12:00:00Z"))/86400000)}
+
+let sb=null, ADMIN=false, PERM=[], ROWS=[], loaded=false;
+const S={motel:null,sit:lsGet("nb_sit")||"todos",per:lsGet("nb_per")||"30",q:""};
+
+async function carregar(){
+  const r=await sb.from("nf_boletos").select("*").order("recebido_em",{ascending:false}).limit(2000);
+  loaded=true;
+  if(r.error){$("list").innerHTML=`<div class="empty">Não foi possível carregar agora. Atualize a página.</div>`;return}
+  ROWS=r.data||[]; render();
+}
+
+function noPeriodo(x){
+  const d=x.recebido_em||(x.criado_em||"").slice(0,10); if(S.per==="tudo"||!d) return true;
+  if(S.per==="mes") return d.slice(0,7)===hoje().slice(0,7);
+  return -diasAte(d)<=Number(S.per);
+}
+function filtrados(){
+  const q=fold(S.q.trim());
+  return ROWS.filter(x=>(S.motel==="todos"||x.motel===S.motel) && noPeriodo(x)
+    && (S.sit==="todos"||(S.sit==="pend"?PEND.has(x.situacao):(x.situacao==="lancado"||x.situacao==="anexado")))
+    && (!q||fold([x.fornecedor,x.documento,x.despesa_id,x.grupo,x.enviado_por].join(" ")).includes(q)));
+}
+
+function render(){
+  const opts=(ADMIN&&PERM.length>1?[{id:"todos",nome:"Todos"}]:[]).concat(PERM);
+  $("motels").innerHTML=opts.length>1?opts.map(m=>`<button class="chip ${m.id===S.motel?"on":""}" data-m="${m.id}">${esc(m.nome)}</button>`).join(""):"";
+  $("sits").innerHTML=SITS.map(s=>`<button class="chip ${s.k===S.sit?"on":""}" data-s="${s.k}">${s.t}</button>`).join("");
+  $("pers").innerHTML=PERS.map(p=>`<button class="chip ${p.k===S.per?"on":""}" data-p="${p.k}">${p.t}</button>`).join("");
+  if(!loaded) return;
+
+  const base=ROWS.filter(x=>(S.motel==="todos"||x.motel===S.motel)&&noPeriodo(x));
+  const soma=a=>a.reduce((t,x)=>t+Number(x.valor||0),0);
+  const lan=base.filter(x=>x.situacao==="lancado"||x.situacao==="anexado");
+  const ag=base.filter(x=>x.situacao==="aguardando_boleto");
+  const pa=base.filter(x=>x.situacao==="para_aprovar");
+  const rv=base.filter(x=>x.situacao==="revisao");
+  const prox=ROWS.filter(x=>(S.motel==="todos"||x.motel===S.motel)&&x.vencimento&&x.situacao!=="recusado"&&diasAte(x.vencimento)>=0&&diasAte(x.vencimento)<=3);
+  $("tiles").innerHTML=[
+    ["","Lançados",lan.length,brl(soma(lan))],
+    [ag.length?"warn":"","Aguardando boleto",ag.length,brl(soma(ag))],
+    [pa.length?"warn":"","Para aprovar",pa.length,brl(soma(pa))],
+    [rv.length?"bad":"","Em revisão",rv.length,brl(soma(rv))],
+    [prox.length?"bad":"","Vencem em até 3 dias",prox.length,brl(soma(prox))],
+  ].map(([c,k,v,s])=>`<div class="tile ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+
+  const L=filtrados().sort((a,b)=>{
+    const pa=PEND.has(a.situacao)?0:1, pb=PEND.has(b.situacao)?0:1; if(pa!==pb) return pa-pb;
+    return String(b.recebido_em||"").localeCompare(String(a.recebido_em||""))||String(a.vencimento||"").localeCompare(String(b.vencimento||""));
+  });
+  const nomeM=id=>(MOTEIS.find(m=>m.id===id)||{}).nome||id;
+  $("list").innerHTML=L.length?L.map(x=>{
+    const d=x.vencimento?diasAte(x.vencimento):null;
+    const soon=d!==null&&d<=3&&x.situacao!=="recusado"&&(d>=0||PEND.has(x.situacao));
+    const vtxt=x.vencimento?("venc. "+dt(x.vencimento)+(d===0?" (hoje)":d===1?" (amanhã)":(d<0&&PEND.has(x.situacao))?" (vencido)":"")):"sem vencimento";
+    const info=[x.documento,x.parcela?("parcela "+x.parcela):null,x.grupo].filter(Boolean).map(esc).join(" · ");
+    const env=[S.motel==="todos"?nomeM(x.motel):null,x.enviado_por?("enviado por "+x.enviado_por):null,x.recebido_em?("em "+dt(x.recebido_em)):null].filter(Boolean).map(esc).join(" · ");
+    const bs=[`<span class="b ${esc(x.situacao)}">${esc(SIT[x.situacao]||x.situacao)}</span>`];
+    if(x.despesa_id) bs.push(`<span class="b">Despesa ${esc(x.despesa_id)}</span>`);
+    bs.push(`<span class="b">${x.tem_nf?"NF ✓":"sem NF"}</span>`,`<span class="b">${x.tem_boleto?"Boleto ✓":"sem boleto"}</span>`);
+    if(x.estoque==="lancado") bs.push(`<span class="b lancado">Estoque ✓${x.nota_entrada_id?" (nota "+esc(x.nota_entrada_id)+")":""}</span>`);
+    else if(x.estoque==="pendente") bs.push(`<span class="b para_aprovar">Estoque pendente</span>`);
+    return `<div class="it">
+      <div><div class="f">${esc(x.fornecedor||"—")}</div><div class="d">${info}</div><div class="d">${env}</div><div class="badges">${bs.join("")}</div></div>
+      <div><div class="val">${brl(x.valor)}</div><div class="venc ${soon?"soon":""}">${vtxt}</div></div>
+      ${x.motivo&&x.situacao!=="lancado"?`<div class="mot">${esc(x.motivo)}</div>`:""}
+    </div>`;
+  }).join(""):`<div class="empty">Nada neste filtro.</div>`;
+  const ult=ROWS.reduce((m,x)=>x.atualizado_em>m?x.atualizado_em:m,"");
+  $("foot").textContent=`${L.length} item(ns) · total ${brl(soma(L))}`+(ult?` · última atualização da rotina: ${new Date(ult).toLocaleString("pt-BR",{timeZone:"America/Manaus",dateStyle:"short",timeStyle:"short"})}`:"");
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-m],button[data-s],button[data-p]"); if(!b) return;
+  if(b.dataset.m){S.motel=b.dataset.m;lsSet("nb_motel",S.motel)}
+  if(b.dataset.s){S.sit=b.dataset.s;lsSet("nb_sit",S.sit)}
+  if(b.dataset.p){S.per=b.dataset.p;lsSet("nb_per",S.per)}
+  render();
+});
+$("busca").addEventListener("input",e=>{S.q=e.target.value;render()});
+
+function lgMsg(t,err){const m=$("lgMsg");m.textContent=t;m.className="msg"+(err?" err":"")}
+$("loginForm").addEventListener("submit",async ev=>{
+  ev.preventDefault(); lgMsg("Entrando…");
+  const r=await sb.auth.signInWithPassword({email:$("lgEmail").value.trim(),password:$("lgSenha").value});
+  if(r.error){lgMsg("E-mail ou senha incorretos.",true);return}
+  lgMsg(""); await depoisDoLogin(r.data.user);
+});
+$("lgEsqueci").addEventListener("click",async()=>{
+  const email=$("lgEmail").value.trim(); if(!email){lgMsg("Digite seu e-mail primeiro.",true);return}
+  const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+"/escala/"});
+  lgMsg(r.error?"Não foi possível enviar agora.":"Enviamos um link para trocar a senha no seu e-mail.",!!r.error);
+});
+async function sair(){await sb.auth.signOut();location.reload()}
+$("btnSair").addEventListener("click",sair); $("saSair").addEventListener("click",sair);
+
+async function depoisDoLogin(user){
+  const r=await sb.from("acessos").select("motel,papel"); const ac=r.data||[];
+  ADMIN=ac.some(a=>a.motel==="*"&&a.papel==="admin");
+  PERM=ADMIN?MOTEIS:MOTEIS.filter(m=>ac.some(a=>a.motel===m.id));
+  $("loginBox").hidden=true;
+  if(!PERM.length){$("saEmail").textContent=user.email;$("semAcesso").hidden=false;return}
+  const salvo=lsGet("nb_motel");
+  S.motel=(salvo==="todos"&&ADMIN&&PERM.length>1)||PERM.some(m=>m.id===salvo)?salvo:(ADMIN&&PERM.length>1?"todos":PERM[0].id);
+  $("userEmail").textContent=user.email; $("app").hidden=false;
+  render(); await carregar();
+}
+(async function init(){
+  if(!window.supabase){document.body.innerHTML='<p style="padding:24px">Não foi possível carregar a página. Confira a internet e atualize.</p>';return}
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
+  const {data}=await sb.auth.getSession();
+  if(data.session) await depoisDoLogin(data.session.user); else $("loginBox").hidden=false;
+})();
+</script>
+</body>
+</html>
